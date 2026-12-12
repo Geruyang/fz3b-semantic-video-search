@@ -1,12 +1,12 @@
 {
-  "version": "2.1",
-  "previous_version": "2.0",
-  "previous_commit": "bd119ed67ac1d276f3d286bfc1218a99f0712592",
+  "version": "2.2",
+  "previous_version": "2.1",
+  "previous_commit": "59cdbefade2535dbeea9a34d1658a307ab7f3bb7",
   "branch": "main",
-  "tag": "2.1",
+  "tag": "2.2",
   "platform": "RTL008 / A0005-compatible ABI",
   "application": "semantic-video-continuity + recent-ten-image FPS",
-  "scope": "RTL008 PS/PL/HOST identities retained; upbeat narrated applications demo, four project visuals and reorganized bilingual documentation",
+  "scope": "PS capture and input checks, host regression tests, SSH loopback forwarding and bilingual documentation",
   "external_resources": [
     "model weights",
     "learned binary parameters",
@@ -14,8 +14,9 @@
     "compiled client/FPGA artifacts"
   ],
   "release_changes": [
-    "Chinese narration and original upbeat futuristic 118 BPM electronic music with automatic ducking",
-    "Four architecture/pipeline/real-workbench images",
-    "Reorganized bilingual documentation"
+    "Handle zero-padded UVC JPEGs and validate uploaded frames",
+    "Align PS service, bounded protocol and upload modules with the tested board",
+    "Support scoped IPv6 for the pinned SSH connection",
+    "Exercise Windows client and dual R5 with a real camera"
   ]
 }

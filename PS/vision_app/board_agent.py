@@ -3,6 +3,7 @@ import argparse
 import base64
 import collections
 import io
+import ipaddress
 import json
 import math
 import os
@@ -20,12 +21,25 @@ from PIL import Image
 
 from .camera import Camera, preprocess_jpeg
 from .contract import load_contract
-from .protocol import Decoder, JSON, PREVIEW, RESULT_IMAGE, IMAGE_CHUNK, INPUT_FRAME, encode_message, fragment_image, pack_image,unpack_image
+from .protocol import Decoder, JSON, PREVIEW, RESULT_IMAGE, IMAGE_CHUNK, INPUT_FRAME, encode_message, fragment_image, pack_image,unpack_image,parse_json_object
 from .state import Candidates, LatestSlot
 from .hardware_monitor import HardwareMonitor
 from .recent_fps import RecentFps
 
 DEFAULT_CPU_KHZ = 1199999
+DEFAULT_BIND = '127.0.0.1'
+
+
+def require_loopback_bind(value):
+    if type(value) is not str:
+        raise ValueError('FZ3B TCP bind must be a literal IPv4 loopback address; use a trusted SSH tunnel')
+    try:
+        address = ipaddress.IPv4Address(value)
+    except (ipaddress.AddressValueError, TypeError):
+        raise ValueError('FZ3B TCP bind must be a literal IPv4 loopback address; use a trusted SSH tunnel')
+    if not address.is_loopback:
+        raise ValueError('FZ3B TCP bind must be loopback; unauthenticated network writes are disabled')
+    return str(address)
 
 
 def read(path, default=None):
@@ -74,6 +88,7 @@ class CpuPolicy:
 class Agent:
     def __init__(self, config):
         self.config = config
+        self.tcp_bind = require_loopback_bind(config.get('bind', DEFAULT_BIND))
         self.contract = load_contract(config['contract'])
         self.stop = threading.Event()
         self.hardware_monitor=HardwareMonitor()
@@ -98,7 +113,8 @@ class Agent:
         self.first_result_at = self.last_result_at = None
         self.recent_fps = RecentFps()
         self.client_limit = threading.BoundedSemaphore(8)
-        self.serial_metrics = {'rx_bytes': 0, 'tx_bytes': 0, 'authenticated': False, 'decoder_errors': 0}
+        self.frequency_reply_limit = threading.BoundedSemaphore(1)
+        self.serial_metrics = {'rx_bytes': 0, 'tx_bytes': 0, 'handshaken': False, 'decoder_errors': 0}
         self.r5, self.r5_error, self.telemetry_at = None, None, 0
         if config.get('r5_enabled'):
             try:
@@ -422,15 +438,26 @@ class Agent:
             return dict(identity, ok=False, error=str(exc))
 
     def queued_reply(self,request,replies,epoch=None):
-        answer=self.reply(request)
         try:
-            replies.put_nowait((epoch,answer))
-        except queue.Full:
-            pass
+            answer=self.reply(request)
+            try:replies.put_nowait((epoch,answer))
+            except queue.Full:pass
+        finally:
+            self.frequency_reply_limit.release()
+
+    def start_frequency_reply(self,request,replies,epoch=None):
+        if not self.frequency_reply_limit.acquire(False):
+            return {'type':'ack','request_id':request.get('request_id'),
+                    'op':'cpu_frequency','ok':False,
+                    'error':'CPU frequency request already in progress'}
+        try:self.spawn(self.queued_reply,(request,replies,epoch))
+        except BaseException:
+            self.frequency_reply_limit.release()
+            raise
+        return None
 
     def tcp_client(self, connection, video):
-        connection.settimeout(.2)
-        decoder, authenticated, deadline = Decoder(), False, time.monotonic() + 5
+        decoder, handshaken, deadline = Decoder(), False, time.monotonic() + 5
         version, last_status = 0, 0
         delivery = None
         replies=queue.Queue(8)
@@ -438,25 +465,26 @@ class Agent:
         video_paused=False
         frame_delivery=None;frame_overflow=None
         try:
+            connection.settimeout(.2)
             while not self.stop.is_set():
                 try:
                     data = connection.recv(65536)
                     if not data:
                         return
                     for kind, payload in decoder.feed(data):
-                        if kind==INPUT_FRAME and authenticated and not video:
+                        if kind==INPUT_FRAME and handshaken and not video:
                             meta,jpeg=unpack_image(payload);job=self.upload_job
                             if job is None or job.owner is not owner or meta.get('job_id')!=job.job_id:raise ValueError('upload frame owner/job mismatch')
-                            if self.r5:self.r5.request(0,13,meta['frame_id'])
-                            job.put(meta,jpeg)
+                            accepted = job.put(meta,jpeg)
+                            if self.r5:self.r5.request(0,13,accepted['frame_id'])
                             continue
                         if kind != JSON:
                             raise ValueError('JSON request required')
-                        req = json.loads(payload.decode('utf-8'))
-                        if not authenticated:
+                        req = parse_json_object(payload)
+                        if not handshaken:
                             if not self.accept_hello(req):
                                 return
-                            authenticated = True
+                            handshaken = True
                             if video:frame_delivery,frame_overflow=self.frames.subscribe()
                             if not video:
                                 delivery = queue.Queue(16)
@@ -483,13 +511,15 @@ class Agent:
                         if req.get('op')=='cpu_frequency':
                             # Keep this receiver responsive to a stop command
                             # while the separate job drains inference and sets CPU.
-                            self.spawn(self.queued_reply,(req,replies))
+                            busy=self.start_frequency_reply(req,replies)
+                            if busy:connection.sendall(self.wire(JSON,busy))
                         else:
                             connection.sendall(self.wire(JSON, self.reply(req)))
                             if req.get('op')=='upload_begin' and self.upload_job and self.upload_job.owner is owner:owned_job=self.upload_job
                 except socket.timeout:
                     pass
-                if not authenticated:
+                decoder.check_timeout()
+                if not handshaken:
                     if time.monotonic() > deadline:
                         return
                     continue
@@ -526,30 +556,37 @@ class Agent:
         except (OSError, ValueError, TypeError):
             pass
         finally:
-            if frame_delivery is not None:self.frames.unsubscribe(frame_delivery)
-            if owned_job and self.upload_job is owned_job and (not owned_job.finished or owned_job.completed<owned_job.received):
-                owned_job.cancel();self.inference_enabled=False
-            if delivery is not None:
-                with self.lock:
-                    self.result_queues.remove(delivery)
-                    self.result_queue_owners.pop(delivery,None)
-                    if not self.result_queues and self.input_source=='camera':self.inference_enabled=False
-            connection.close()
-            self.client_limit.release()
+            try:
+                if frame_delivery is not None:self.frames.unsubscribe(frame_delivery)
+                if owned_job and self.upload_job is owned_job and (not owned_job.finished or owned_job.completed<owned_job.received):
+                    owned_job.cancel();self.inference_enabled=False
+                if delivery is not None:
+                    with self.lock:
+                        self.result_queues.remove(delivery)
+                        self.result_queue_owners.pop(delivery,None)
+                        if not self.result_queues and self.input_source=='camera':self.inference_enabled=False
+            finally:
+                try:connection.close()
+                finally:self.client_limit.release()
 
     def listen(self, port, video):
+        bind = require_loopback_bind(self.config.get('bind', DEFAULT_BIND))
         listener = socket.socket()
-        listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        listener.bind((self.config.get('bind', '0.0.0.0'), port))
-        listener.listen(4)
-        listener.settimeout(.5)
-        self.listeners.append(listener)
         try:
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            listener.bind((bind, port))
+            listener.listen(4)
+            listener.settimeout(.5)
+            self.listeners.append(listener)
             while not self.stop.is_set():
                 try:
                     c, addr = listener.accept()
                     if self.client_limit.acquire(False):
-                        self.spawn(self.tcp_client, (c, video))
+                        try:self.spawn(self.tcp_client, (c, video))
+                        except BaseException:
+                            try:c.close()
+                            finally:self.client_limit.release()
+                            raise
                     else:
                         c.close()
                 except socket.timeout:
@@ -567,35 +604,49 @@ class Agent:
         raw[6] = list(previous[6])
         raw[6][termios.VMIN], raw[6][termios.VTIME] = 0, 0
         termios.tcsetattr(fd, termios.TCSANOW, raw)
-        decoder, authenticated = Decoder(reset_validator=self.accept_hello), False
+        decoder, handshaken = Decoder(body_timeout_s=180), False
         version, last_status, last_image = 0, 0, 0
         fragments, outgoing = iter(()), bytearray()
         last_rx = time.monotonic()
         replies,epoch=queue.Queue(8),0
+        def reset_session():
+            nonlocal decoder, handshaken, fragments, epoch, last_rx
+            decoder = Decoder(body_timeout_s=180)
+            handshaken = False
+            epoch += 1
+            fragments = iter(())
+            outgoing.clear()
+            self.serial_metrics['handshaken'] = False
+            last_rx = time.monotonic()
         try:
             while not self.stop.is_set():
+                try:decoder.check_timeout()
+                except TimeoutError:reset_session()
                 ready, writable, unused = select.select([fd], [fd] if outgoing else [], [], .01)
                 if ready:
                     data = os.read(fd, 65536)
                     last_rx = time.monotonic()
                     self.serial_metrics['rx_bytes'] += len(data)
-                    messages = decoder.feed(data)
+                    try:messages = decoder.feed(data)
+                    except (TimeoutError, ValueError):
+                        reset_session();continue
                     self.serial_metrics['decoder_errors'] = decoder.errors
                     for kind, payload in messages:
                         if kind != JSON:
                             continue
                         try:
-                            req = json.loads(payload.decode('utf-8'))
-                            if not authenticated or req.get('op') == 'hello':
-                                authenticated = self.accept_hello(req)
-                                self.serial_metrics['authenticated'] = authenticated
-                                if authenticated:
+                            req = parse_json_object(payload)
+                            if not handshaken or req.get('op') == 'hello':
+                                handshaken = self.accept_hello(req)
+                                self.serial_metrics['handshaken'] = handshaken
+                                if handshaken:
                                     epoch+=1
                                     fragments = iter(())
                                     outgoing.extend(self.wire(JSON, dict(self.status(), type='hello', ok=True)))
                                 continue
                             if req.get('op')=='cpu_frequency':
-                                self.spawn(self.queued_reply,(req,replies,epoch))
+                                busy=self.start_frequency_reply(req,replies,epoch)
+                                if busy:outgoing.extend(self.wire(JSON,busy))
                             else:
                                 outgoing.extend(self.wire(JSON, self.reply(req)))
                         except Exception as exc:
@@ -606,18 +657,15 @@ class Agent:
                     del outgoing[:n]
                 try:
                     generation,answer=replies.get_nowait()
-                    if authenticated and generation==epoch:
+                    if handshaken and generation==epoch:
                         outgoing.extend(self.wire(JSON,answer))
                 except queue.Empty:
                     pass
-                if not authenticated or outgoing:
+                if not handshaken or outgoing:
                     continue
                 now = time.monotonic()
                 if now - last_rx > 8:
-                    authenticated = False
-                    decoder = Decoder(reset_validator=self.accept_hello)
-                    self.serial_metrics['authenticated'] = False
-                    fragments = iter(())
+                    reset_session()
                     continue
                 if now - last_status > 2:
                     last_status = now
@@ -651,6 +699,7 @@ class Agent:
             os.close(fd)
 
     def run(self):
+        require_loopback_bind(self.config.get('bind', DEFAULT_BIND))
         self.spawn(self.hardware_monitor.run,(self.stop,))
         signal.signal(signal.SIGTERM, lambda *unused: self.stop.set())
         signal.signal(signal.SIGINT, lambda *unused: self.stop.set())

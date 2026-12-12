@@ -10,6 +10,14 @@ HOST=ROOT/'releases/final/HOST'
 sys.path.insert(0,str(HOST))
 import vision_app
 vision_app.__path__.append(str(ROOT/'releases/final/PS/vision_app'))
+# Resolve the board agent's relative imports against its actual PS package.
+# The Windows transport and the board now have distinct protocol decoders.
+sys.path.insert(1, str(ROOT/'releases/final'))
+from PS.vision_app import board_agent, cpu_clock_service
+for module in (board_agent, cpu_clock_service):
+    name = module.__name__.rsplit('.', 1)[-1]
+    sys.modules['vision_app.' + name] = module
+    setattr(vision_app, name, module)
 legacy=HOST/'tests/contracts'
 # Expose only old test helpers, never old application modules.
 helpers=types.ModuleType('vision_app.tests');helpers.__path__=[str(legacy)]

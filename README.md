@@ -2,12 +2,12 @@
 
 **Natural-language video retrieval with ZYNQ UltraScale+ PS–PL inference.**
 
-[![Version 2.1](https://img.shields.io/badge/version-2.1-2563EB)](https://github.com/Geruyang/fz3b-semantic-video-search/releases/tag/2.1)
+[![Version 2.2](https://img.shields.io/badge/version-2.2-2563EB)](https://github.com/Geruyang/fz3b-semantic-video-search/releases/tag/2.2)
 ![Chip](https://img.shields.io/badge/chip-ZYNQ_UltraScale%2B-7C3AED)
 ![Board](https://img.shields.io/badge/board-EdgeBoard_FZ3B-0F766E)
 ![RTL008](https://img.shields.io/badge/PL-handwritten_RTL008-334155)
 
-**English** · [简体中文](README.zh-CN.md) · [Release 2.1](https://github.com/Geruyang/fz3b-semantic-video-search/releases/tag/2.1) · [Version history](https://github.com/Geruyang/fz3b-semantic-video-search/tags)
+**English** · [简体中文](README.zh-CN.md) · [Release 2.2](https://github.com/Geruyang/fz3b-semantic-video-search/releases/tag/2.2) · [Version history](https://github.com/Geruyang/fz3b-semantic-video-search/tags)
 
 An engineering research project combining **MobileCLIP-S1**, a **Windows desktop workbench**, and **PS–PL visual inference on Baidu EdgeBoard FZ3B**. Describe an object or scene, locate matching moments in live or recorded video, then review and export the useful clips. **ZYNQ UltraScale+ MPSoC is the chip family; FZ3B is the board name.**
 
@@ -63,19 +63,18 @@ Text and image features are compared with cosine similarity, filtered by a confi
 | [docs/validation/](docs/validation/) | Saved application and real-camera FPS validation |
 | [UPLOAD_MANIFEST.json](UPLOAD_MANIFEST.json) | Publication paths, input identities, sizes and SHA256 hashes |
 
-## What's new in 2.1
+## What's new in 2.2
 
-- A complete narrated two-application video with original upbeat futuristic electronic music and automatic music ducking.
-- Four project visuals: architecture, technical pipeline, and two real workbench screenshots.
-- Reorganized English and Chinese documentation around the demonstration and engineering implementation.
-
-The compute/application implementation remains **RTL008 with the A0005-compatible ABI**, inherited from 2.0. This release updates demonstration media and documentation; the PS, PL and HOST source trees retain their existing identities. Device telemetry and recent-ten-image inference FPS remain available in the client.
+- Some UGREEN 2K camera frames include zero padding after the JPEG end marker. The PS capture path strips trailing zero bytes. Video uploads retain strict image boundary, size and sequence checks.
+- The board listens only on loopback. Use SSH forwarding for Ethernet clients as described in [Get started](#get-started).
+- With two Chinese descriptions, the Windows client received 1,700 previews and 138 ranked results. Both channels reported zero CRC errors and the result queue dropped no results. A separate 12-frame synthetic upload returned every frame ID in order.
+- The PL design remains RTL008 with the A0005-compatible ABI. The demonstration and project images above come from 2.1.
 
 ## Measured performance
 
 The saved comparison uses the same FZ3B boot, **1.2 GHz CPU**, and **200/400 MHz job/PW clocks**. Resource counts are from full-platform post-route reports.
 
-| Metric | 1.0 HLS baseline | RTL008 (2.0 / 2.1) | Change |
+| Metric | 1.0 HLS baseline | RTL008 (2.0 / 2.1 / 2.2) | Change |
 | --- | ---: | ---: | ---: |
 | LUT | 51,334 | 47,645 | −7.19% |
 | Flip-flops | 87,644 | 49,690 | −43.30% |
@@ -87,14 +86,19 @@ RTL008 saved setup/hold margins are **+0.006 / +0.010 ns**. See the [post-route 
 
 The throughput row measures fixed engineering tensors to features, **not camera FPS or a recognition-accuracy score**. Cosine similarity is not a calibrated probability. Live search samples inference frames, so very short events between analyzed frames may be missed.
 
-The latest saved application regression records **92 passed, 1 legacy installation test excluded**. [Regression output](docs/validation/fps-regression.txt) · [Real-camera FPS checks](docs/validation/fps-real-board.json) · [FPS behavior](docs/validation/2026-10-10-recent-inference-fps.md).
+Application regression completed with **95 passes and 1 excluded legacy installer test**. [2.2 validation](docs/validation/vision-2.2.json) · [Test output](docs/validation/vision-2.2-tests.txt) · [FPS definition](docs/validation/2026-10-10-recent-inference-fps.md).
 
 ## Get started
 
 ### Use a prepared board and client bundle
 
 1. Keep the complete `FZ3BVisionConsole` directory: the EXE, `_internal`, `models` and `translation` are all required.
-2. Connect to the configured FZ3B over Ethernet. The latest client does not ask for a connection token or password.
+2. Start the vision service. Use SSH with a verified host key to forward both loopback ports. Replace `user@board` below with the account and address, leave the terminal open and connect the client to `127.0.0.1`.
+
+   ```sh
+   ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8765:127.0.0.1:8765 -L 127.0.0.1:8766:127.0.0.1:8766 user@board
+   ```
+
 3. Enter descriptions, for example **“a cup on a desk”** or **“a person in a room”**, then start recording/searching or select a local video.
 4. Review the matching intervals and export clips. The current default cosine threshold is **0.17**; adjust it before starting a task.
 
@@ -109,11 +113,11 @@ python tools/materialize_workspace.py --output workspace
 
 The materializer restores the original relative paths in a separate `workspace/`, preserving the three independent source folders. For the client, use **Python 3.12**, install `HOST/requirements.txt` and `pytest` in a local environment, and run the maintained test entry from the restored project root. The final Vivado project is `PL/project-final-008/cnn_rtl.xpr`; its tool version is **Vivado 2026.1**.
 
-This is a **source snapshot**, not an all-in-one binary distribution. Model weights, learned parameters, native runtime libraries, EXE/BIT/DCP and full simulation vectors are managed separately. To run or rebuild, supply the matching resource bundle and honor the hashes in the semantic/model contracts. Board initialization/preset availability and cold-reboot validation remain separate from the saved RTL qualification.
+This repository publishes source code. Rebuilding or running the project also requires matching model weights, parameters, native libraries, compiled artifacts and test vectors. Verify their hashes against the model contracts. Validation used the existing TF card. A blank-card restore and a full board preset rebuild remain untested.
 
 ## Versioning
 
-[`main`](https://github.com/Geruyang/fz3b-semantic-video-search/tree/main) contains the latest published files; [`2.1`](https://github.com/Geruyang/fz3b-semantic-video-search/tree/2.1) fixes this release. [`2.0`](https://github.com/Geruyang/fz3b-semantic-video-search/tree/2.0) and [`1.0`](https://github.com/Geruyang/fz3b-semantic-video-search/tree/1.0) remain preserved. Version numbers are supplied by the user, and every release receives an immutable annotated tag. [Publication policy](RELEASE_POLICY.md).
+[Main](https://github.com/Geruyang/fz3b-semantic-video-search/tree/main) tracks the latest sources. The [2.2 tag](https://github.com/Geruyang/fz3b-semantic-video-search/tree/2.2) identifies this release. The [existing tags](https://github.com/Geruyang/fz3b-semantic-video-search/tags) preserve 2.1, 2.0 and 1.0. [Publication policy](RELEASE_POLICY.md).
 
 ## Model provenance and licensing
 

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2.1",
+  "version": "2.2",
   "files": [
     {
       "path": "PS/config.example.json",
@@ -432,8 +432,8 @@
     {
       "path": "PS/vision_app/board_agent.py",
       "source": "releases/final/PS/vision_app/board_agent.py",
-      "bytes": 37977,
-      "sha256": "705ae83c7bb150655f098b6355da44c322ce441670037f3d4e15db28d05cc61e",
+      "bytes": 40992,
+      "sha256": "6a769109783596c566fe930a10e8d41b7e9b968053fca1ec3f8ea48104ac4c6a",
       "reason": "Current maintained PS source; private configuration omitted"
     },
     {
@@ -453,8 +453,8 @@
     {
       "path": "PS/vision_app/camera.py",
       "source": "releases/final/PS/vision_app/camera.py",
-      "bytes": 3976,
-      "sha256": "0e1c93f16e234aa12bc93646a4bf69d3f59286714b2e0b775a3fe603bfc8a914",
+      "bytes": 4078,
+      "sha256": "f0f0a7dd9a03411e2de2933b370d80704f55c968b3aefef8b0f14752caa2072a",
       "reason": "Current maintained PS source; private configuration omitted"
     },
     {
@@ -502,8 +502,8 @@
     {
       "path": "PS/vision_app/protocol.py",
       "source": "releases/final/PS/vision_app/protocol.py",
-      "bytes": 5879,
-      "sha256": "e127737f5c7cc3f29a6975afd6bf9066ecce5ca59c791637dd16bff0e37b4ec3",
+      "bytes": 9358,
+      "sha256": "c2c3583d8e8bcf07ff0a4307bd7c59da7597a08cc3b4aee9d5e542eac1463c37",
       "reason": "Current maintained PS source; private configuration omitted"
     },
     {
@@ -586,8 +586,8 @@
     {
       "path": "PS/vision_app/upload_source.py",
       "source": "releases/final/PS/vision_app/upload_source.py",
-      "bytes": 2458,
-      "sha256": "1aba54e47006d24688577cd8cb1b057dc872fe956a62169a51398aef6441981b",
+      "bytes": 2876,
+      "sha256": "c96c0ac23d2f037c2f56403de74a987b6dfc02ce75e9fd0c5445c219172d8249",
       "reason": "Current maintained PS source; private configuration omitted"
     },
     {
@@ -684,8 +684,8 @@
     {
       "path": "HOST/tests/contracts/test_upload_source.py",
       "source": "releases/final/HOST/tests/contracts/test_upload_source.py",
-      "bytes": 1153,
-      "sha256": "06fa2ead37ad288137ed1304d9beaf8291edb8c9e194daeec439bec4598d66cb",
+      "bytes": 1989,
+      "sha256": "8f22538621f37fbab74876b583ee3e0a512cc6a74a3f81a9472c8c9e6bb7f86b",
       "reason": "Current maintained HOST source; private configuration omitted"
     },
     {
@@ -2581,37 +2581,37 @@
     {
       "path": "RELEASE_POLICY.md",
       "source": "docs/maintenance/github-release-policy.md",
-      "bytes": 1223,
-      "sha256": "9479f3cae0a00c023833bf7704ae6d2b6f15dbb5aaa3dce624e85bfde09a161a",
+      "bytes": 1617,
+      "sha256": "000b77d08b8b52771cb2076a8d3d38dfb1a36013f9e4a657cf66baec27c27282",
       "reason": "User-defined main and immutable-tag publication policy"
     },
     {
       "path": "tools/test_final_application.py",
       "source": "scripts/test_final_application.py",
-      "bytes": 767,
-      "sha256": "6108bd36f1aab380ac2c56942d742a0f866096d4f2d35e1577a60e82012c95d4",
+      "bytes": 1201,
+      "sha256": "b87fa5ae5d4ed2ac95e6809ff0be3187a60b3bda5b522ba611a007e91b46677e",
       "reason": "Existing maintained regression entry; restore to original workspace paths before use"
     },
     {
       "path": "tools/fz3b_ssh.py",
       "source": "scripts/fz3b_ssh.py",
-      "bytes": 2153,
-      "sha256": "aa57d6b1dfaeac92c67265a99dadf04d01b95b32f21ff35bad6daea7b2eb8c92",
+      "bytes": 2379,
+      "sha256": "e2ff6eb659dd61db056c1f78d91b7a5bbf9ef0ebc07e917974d4a90941fa7d8a",
       "reason": "Current SSH maintenance entry; account source remains private"
     },
     {
       "path": "README.md",
       "source": "README.md",
-      "bytes": 10159,
-      "sha256": "bc92b6416fd511f52bf2bd07fcbe8aa0d4725fa5fe69170eac839a9a07409d21",
-      "reason": "2.1 upbeat narrated video, original composition, project images, or bilingual documentation"
+      "bytes": 10178,
+      "sha256": "c7f338b685b69cb7748e7050de1d2d23840dbd7e21cd326b7d05d5fa8b3bb22b",
+      "reason": "2.2 bilingual documentation"
     },
     {
       "path": "README.zh-CN.md",
       "source": "README.zh-CN.md",
-      "bytes": 9098,
-      "sha256": "1696ceda605f4f1af5aff24b05f6f7370e27597c4fdd1202f335b42fc1a54c7c",
-      "reason": "2.1 upbeat narrated video, original composition, project images, or bilingual documentation"
+      "bytes": 9163,
+      "sha256": "a16e0d9733ffe4d7dadbda6b5f15afb9509c69481b358fd3a34c8303d009abfc",
+      "reason": "2.2 bilingual documentation"
     },
     {
       "path": "docs/media/cover-prompts.json",
@@ -2652,14 +2652,14 @@
       "path": "VERSION",
       "source": "VERSION",
       "bytes": 4,
-      "sha256": "bf8bd8826b985abf5e6347211af927ee7130a5df00cfed5f1517cbcc1134b0c3",
+      "sha256": "5d43fc4b98938fad12641b4620e757b00d80de17a0715bf7ed816b33ac41df47",
       "reason": "Current 2.1 demonstration, narrated audio identity, four project images or release documentation"
     },
     {
       "path": "RELEASE.json",
       "source": "RELEASE.json",
-      "bytes": 802,
-      "sha256": "dba5ccbb4acf2fd1818c4a138e3c6135ce09f638ce2746be0580cbd38e244409",
+      "bytes": 835,
+      "sha256": "1bac088055a1b6d61aa4b43ecb991030f2af17586c6f114c2b2ca70f55717c85",
       "reason": "Current 2.1 demonstration, narrated audio identity, four project images or release documentation"
     },
     {
@@ -2752,6 +2752,41 @@
       "bytes": 66195244,
       "sha256": "9b04b3e930b50b537efbbe8de385a02f4ae37d94a843d4468cc06c1eabd35a10",
       "reason": "2.1 upbeat narrated video, original composition, project images, or bilingual documentation"
+    },
+    {
+      "path": "PS/vision_app/image_boundary.py",
+      "source": "releases/final/PS/vision_app/image_boundary.py",
+      "reason": "2.2 vision source, tools and validation",
+      "bytes": 4678,
+      "sha256": "653327b2fadbb10ac219895fd5babaa498f2eabcec8075320b007e453e4e9057"
+    },
+    {
+      "path": "HOST/tests/contracts/test_camera_padding.py",
+      "source": "releases/final/HOST/tests/contracts/test_camera_padding.py",
+      "reason": "2.2 vision source, tools and validation",
+      "bytes": 1719,
+      "sha256": "e892526d80302a340ea2350449dff0c01442bdf247d2dddbc21ccfa919344384"
+    },
+    {
+      "path": "tools/fz3b_vision_link.py",
+      "source": "scripts/fz3b_vision_link.py",
+      "reason": "2.2 vision source, tools and validation",
+      "bytes": 1884,
+      "sha256": "7e8b5c7006c823f7de64197ec12d502405f46c92cd57d0737e69a4eb5b2de193"
+    },
+    {
+      "path": "docs/validation/vision-2.2-tests.txt",
+      "source": "docs/maintenance/vision-2.2-tests.txt",
+      "reason": "2.2 vision source, tools and validation",
+      "bytes": 208,
+      "sha256": "b3ea7c68c6af4df1462ce798413d953d98cae332d46954e73be3a9cf28a8df8f"
+    },
+    {
+      "path": "docs/validation/vision-2.2.json",
+      "source": "docs/maintenance/vision-2.2.json",
+      "reason": "2.2 vision source, tools and validation",
+      "bytes": 1099,
+      "sha256": "a222da8d98ad952f1eef6b221cec4236dd507c3ef6dbfa8eb7c6a9f5a63f7e65"
     }
   ]
 }

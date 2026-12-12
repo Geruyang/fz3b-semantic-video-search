@@ -1,0 +1,55 @@
+{
+  "version": "2.2",
+  "date": "2026-12-13",
+  "target": "EdgeBoard FZ3B / RTL008 / A0005",
+  "setup": "Existing TF card, service restart after UVC fix. No blank-card reimage.",
+  "pl": "READY_A0005",
+  "r5": [
+    "running",
+    "running"
+  ],
+  "queried_descriptions": 2,
+  "camera": "UGREEN Camera 2K, MJPEG 1280x720",
+  "preview_frames": 1700,
+  "invalid_jpeg_boundaries": 0,
+  "ranked_results": 138,
+  "inference_interval_fps": 4.086954796278961,
+  "delivery_drops": 0,
+  "camera_sequence_gaps_before": 1,
+  "camera_sequence_gaps_after": 1,
+  "crc_errors": [
+    0,
+    0
+  ],
+  "inference_end_state": "STOPPED",
+  "upload_test": {
+    "source": "generated JPEG sequence",
+    "sent": 12,
+    "received_frame_ids": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "crc_errors": 0
+  },
+  "recovery": {
+    "regular_files": 168,
+    "links": 1,
+    "boot_files": 2,
+    "path_mismatches": 0
+  },
+  "regression": {
+    "passed": 95,
+    "deselected": 1,
+    "reason": "Legacy installation tool is no longer shipped."
+  }
+}

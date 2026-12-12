@@ -2,12 +2,12 @@
 
 **基于 ZYNQ UltraScale+ 的 PS–PL 协同视频语义检索系统。**
 
-[![版本 2.1](https://img.shields.io/badge/version-2.1-2563EB)](https://github.com/Geruyang/fz3b-semantic-video-search/releases/tag/2.1)
+[![版本 2.2](https://img.shields.io/badge/version-2.2-2563EB)](https://github.com/Geruyang/fz3b-semantic-video-search/releases/tag/2.2)
 ![芯片](https://img.shields.io/badge/chip-ZYNQ_UltraScale%2B-7C3AED)
 ![板卡](https://img.shields.io/badge/board-EdgeBoard_FZ3B-0F766E)
 ![RTL008](https://img.shields.io/badge/PL-handwritten_RTL008-334155)
 
-[English](README.md) · **简体中文** · [2.1 发布](https://github.com/Geruyang/fz3b-semantic-video-search/releases/tag/2.1) · [历史版本](https://github.com/Geruyang/fz3b-semantic-video-search/tags)
+[English](README.md) · **简体中文** · [2.2 发布](https://github.com/Geruyang/fz3b-semantic-video-search/releases/tag/2.2) · [历史版本](https://github.com/Geruyang/fz3b-semantic-video-search/tags)
 
 将 **MobileCLIP-S1**、**Windows 视频工作台**与**百度 EdgeBoard FZ3B 的 PS–PL 视觉推理**结合的工程研究项目。输入物品或场景描述，在实时画面或已有视频中定位相关时刻，再浏览和导出需要的片段。**ZYNQ UltraScale+ MPSoC 是芯片系列，FZ3B 是开发板代号。**
 
@@ -63,19 +63,18 @@
 | [docs/validation/](docs/validation/) | 已保存应用与真实相机 FPS 验证 |
 | [UPLOAD_MANIFEST.json](UPLOAD_MANIFEST.json) | 发布路径、输入身份、大小与 SHA256 |
 
-## 2.1 更新
+## 2.2 更新
 
-- 完整双应用视频加入中文解说、欢快科技感原创电子配乐和旁白期间的音乐自动压低。
-- 纳入四张项目图片：系统框架、技术路线，以及两张真实客户端截图。
-- 重新组织中英文 README，以应用演示和工程实现为主线。
-
-计算与应用实现继续采用 **RTL008 / A0005 兼容 ABI**，沿用 2.0。此次更新演示资料和文档，PS、PL、HOST 源码身份保持一致；客户端继续提供设备遥测与最近十张图像的推理 FPS。
+- 绿联 2K 相机会在部分 JPEG 帧结束标记后补零。PS 采集程序现在会去掉这些零字节，上传视频仍严格校验图像边界、尺寸和顺序。
+- 板端应用仅监听回环地址。网口客户端通过 SSH 转发连接，详见[快速开始](#快速开始)。
+- 实测两条中文描述，Windows 客户端收到 1,700 帧预览与 138 条排序结果。两路 CRC 错误和结果队列丢弃均为 0。另测 12 帧合成图像，逐帧结果全部返回。
+- PL 沿用 RTL008 与 A0005 兼容接口。上方演示视频和项目图片沿用 2.1。
 
 ## 实测与验证依据
 
 已保存的对比采用同一 FZ3B boot、**1.2 GHz CPU**和 **200/400 MHz job/PW 时钟**。资源数据均取完整平台 post-route 报告。
 
-| 指标 | 1.0 HLS 基线 | RTL008（2.0 / 2.1） | 变化 |
+| 指标 | 1.0 HLS 基线 | RTL008（2.0 / 2.1 / 2.2） | 变化 |
 | --- | ---: | ---: | ---: |
 | LUT | 51,334 | 47,645 | −7.19% |
 | 触发器 | 87,644 | 49,690 | −43.30% |
@@ -87,14 +86,19 @@ RTL008 已保存的 setup/hold 余量为 **+0.006 / +0.010 ns**。证据见 [pos
 
 吞吐一项测的是固定工程 tensor 到特征输出，**不等于摄像头 FPS，也不代表识别准确率**。余弦相似度不是经过校准的概率。实时检索只分析推理采样帧，两个分析帧之间的短暂事件可能遗漏。
 
-最近一次已保存应用回归为 **92 项通过，排除 1 项旧安装工具测试**。[回归输出](docs/validation/fps-regression.txt) · [真实相机 FPS 核验](docs/validation/fps-real-board.json) · [FPS 显示口径](docs/validation/2026-10-10-recent-inference-fps.md)。
+应用回归 **95 项通过，1 项旧安装工具测试未选中**。[2.2 验收数据](docs/validation/vision-2.2.json) · [回归输出](docs/validation/vision-2.2-tests.txt) · [FPS 显示口径](docs/validation/2026-10-10-recent-inference-fps.md)。
 
 ## 快速开始
 
 ### 使用已配置板卡和客户端包
 
 1. 完整保留 `FZ3BVisionConsole` 目录：EXE、`_internal`、`models`、`translation` 缺一不可。
-2. 通过网口连接已配置好的 FZ3B，最新客户端无需填写连接令牌或密码。
+2. 确认视觉服务已运行。用已核验主机密钥的 SSH 连接转发两个回环端口。在终端运行下方命令，将 `user@board` 换成实际账户与地址，保持窗口打开，在客户端输入 `127.0.0.1`。
+
+   ```sh
+   ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8765:127.0.0.1:8765 -L 127.0.0.1:8766:127.0.0.1:8766 user@board
+   ```
+
 3. 输入“**桌面上的杯子**”“**有人在房间里**”等描述，开始录像与检索，或选择本机视频分析。
 4. 浏览命中时间段并导出片段。当前余弦阈值默认 **0.17**，可在任务开始前调整。
 
@@ -109,11 +113,11 @@ python tools/materialize_workspace.py --output workspace
 
 还原工具会在独立的 `workspace/` 中恢复原工程相对路径，仓库中的三端源码目录保持独立。客户端采用 **Python 3.12**，在本地环境安装 `HOST/requirements.txt` 与 `pytest`，再从还原后的工程根目录执行维护中的回归入口。最终 Vivado 工程为 `PL/project-final-008/cnn_rtl.xpr`，工具版本为 **Vivado 2026.1**。
 
-仓库是**源码快照**，不是全部运行资源的二进制整包。模型权重、学习参数、原生运行库、EXE/BIT/DCP 和完整仿真向量单独管理。运行或重建时需提供匹配的资源包，并遵守语义/模型合同中的哈希。板级初始化 preset 的可重建性与冷启动重启验证，仍与现有 RTL 签核分开核定。
+此仓库发布源码。运行或重建还需提供匹配的模型权重、学习参数、原生运行库、编译产物及完整仿真向量，并核对模型合同中的哈希。本轮使用原卡启动，未验证空白卡重装或完整板级 preset 重建。
 
 ## 版本管理
 
-[`main`](https://github.com/Geruyang/fz3b-semantic-video-search/tree/main) 保存最新发布文件，[`2.1`](https://github.com/Geruyang/fz3b-semantic-video-search/tree/2.1) 固定本次发布。[`2.0`](https://github.com/Geruyang/fz3b-semantic-video-search/tree/2.0) 与 [`1.0`](https://github.com/Geruyang/fz3b-semantic-video-search/tree/1.0) 继续保留。版本号由用户指定，每次发布创建不可变的 annotated tag。[发布规则](RELEASE_POLICY.md)。
+[主分支](https://github.com/Geruyang/fz3b-semantic-video-search/tree/main) 保存当前源码。[2.2](https://github.com/Geruyang/fz3b-semantic-video-search/tree/2.2) 对应本次发布。[历史标签](https://github.com/Geruyang/fz3b-semantic-video-search/tags) 保留 2.1、2.0 和 1.0。[发布规则](RELEASE_POLICY.md)。
 
 ## 模型来源与许可
 

@@ -19,10 +19,13 @@ def open_link():
     client = paramiko.SSHClient()
     client.load_host_keys(str(ROOT / 'releases/final/resources/ssh/board-known_hosts'))
     client.set_missing_host_key_policy(paramiko.RejectPolicy())
-    sock = socket.socket()
-    sock.settimeout(10)
-    sock.bind((os.environ.get('FZ3B_SSH_SOURCE', '169.254.220.34'), 0))
-    sock.connect((os.environ.get('FZ3B_CONNECT_IP', '169.254.220.254'), 22))
+    # Explicit addresses may use a different subnet or a scoped IPv6 link.
+    target = os.environ.get('FZ3B_CONNECT_IP', '169.254.220.254')
+    source = os.environ.get('FZ3B_SSH_SOURCE')
+    if source is None and target == '169.254.220.254':
+        source = '169.254.220.34'
+    sock = socket.create_connection((target, 22), timeout=10,
+                                    source_address=(source, 0) if source else None)
     client.connect(hostname='192.168.1.254', username=username, password=password, sock=sock, allow_agent=False, look_for_keys=False, timeout=10, banner_timeout=10, auth_timeout=10)
     return client
 

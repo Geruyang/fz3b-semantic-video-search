@@ -1,5 +1,4 @@
 """Forward compressed MJPEG; decode only inference-selected frames."""
-import io
 import os
 import select
 import struct
@@ -7,19 +6,18 @@ import subprocess
 import time
 import numpy as np
 from PIL import Image
+from .image_boundary import checked_resize_size, open_checked_jpeg
 
 CAM_HEADER = struct.Struct('<IIIIQ')
 
 
 def preprocess_jpeg(jpeg, timings=None):
     started = time.perf_counter()
-    with Image.open(io.BytesIO(jpeg)) as opened:
-        opened.load()
+    with open_checked_jpeg(jpeg) as opened:
         image = opened if opened.mode=='RGB' else opened.convert('RGB')
         decoded = time.perf_counter()
         w, h = image.size
-        long = int(256 * max(w, h) / min(w, h))
-        resized = image.resize((256, long) if w <= h else (long, 256), Image.BILINEAR)
+        resized = image.resize(checked_resize_size(w, h), Image.BILINEAR)
         scaled = time.perf_counter()
         left, top = int(round((resized.size[0] - 256) / 2.0)), int(round((resized.size[1] - 256) / 2.0))
         array = np.asarray(resized.crop((left, top, left + 256, top + 256)), dtype=np.uint8).astype(np.float32)
@@ -67,7 +65,7 @@ class Camera:
                         magic, size, sequence, flags, timestamp_us = CAM_HEADER.unpack(self._exact(CAM_HEADER.size))
                         if magic != 0x43414d31 or not 0 < size <= 4 * 1024 * 1024:
                             raise ValueError('invalid camera frame header')
-                        jpeg = self._exact(size)
+                        jpeg = self._exact(size).rstrip(b'\x00')  # UVC padding after JPEG EOI
                         if previous is not None and sequence > previous:
                             self.gaps += max(0, sequence - previous - 1)
                         previous = sequence
